@@ -1,27 +1,27 @@
 # Trailblazer Dossier
 
-Live di https://hsr.iamdane.me (Cloudflare Workers + Static Assets,
-kode di folder `worker/`). Versi lokalnya CLI + web UI FastAPI di
-repo yang sama.
+Live at https://hsr.iamdane.me, running on Cloudflare Workers with
+Static Assets (code in `worker/`). The same repo also holds a local
+CLI and a FastAPI web UI.
 
-Tool buat mengecek karakter Honkai: Star Rail yang dipajang di
-profil (showcase) lewat UID publik. Tanpa login, tanpa cookie akun.
+It checks the Honkai: Star Rail characters shown on a public profile
+(showcase) from a UID. No login, no account cookies.
 
-Data diambil dari API komunitas Mihomo. Yang terbaca hanya karakter
-showcase, maksimal 8, bukan seluruh roster akun.
+Profile data comes from the Mihomo community API. Only showcase
+characters are readable, eight at most, not the full account roster.
 
-## Persiapan di dalam game
+## In-game setup
 
-1. Pasang karakter yang mau dicek di profil in-game (Support dan
-   Starfaring Companions).
-2. Aktifkan tampilan detail karakter di profil, supaya Relic dan stat
-   ikut terbaca.
-3. Perubahan build butuh waktu buat tersinkron ke API komunitas, jadi
-   hasil bisa telat beberapa menit dari kondisi in-game.
+1. Put the characters you want to check on your in-game profile
+   (Support and Starfaring Companions).
+2. Turn on character details on the profile so Relics and stats are
+   readable.
+3. Build changes take time to sync to the community API, so results
+   can lag a few minutes behind the game.
 
-## Cara pakai
+## CLI
 
-Butuh Python 3.10 ke atas dan paket `requests`.
+Needs Python 3.10 or newer and the `requests` package.
 
 ```bash
 python3 -m venv .venv
@@ -37,95 +37,97 @@ python3 checker.py 800000000 --char "firefly"
 python3 checker.py 800000000 --verbose
 ```
 
-Opsi:
+Options:
 
-- `--lang en` atau `--lang id`: bahasa data dari Mihomo. Default `en`.
-- `--skills`: tampilkan level Skill dan Trace.
-- `--json`: output JSON terstruktur dengan stat numerik, icon, Relic,
-  set bonus, dan skill. Cocok buat diolah script lain atau frontend nanti.
-- `--refresh`: abaikan cache segar. Tetap kena cooldown 60 detik supaya
-  tidak spam API komunitas.
-- `--char NAMA`: filter satu karakter berdasarkan potongan nama, tidak
-  peka huruf besar.
-- `--verbose`: tampilkan deskripsi efek Relic Sets lengkap. Default-nya
-  ringkas, satu baris per set.
+- `--lang en` or `--lang id`: data language from Mihomo. Default `en`.
+- `--skills`: show Skill and Trace levels.
+- `--json`: structured JSON with numeric stats, icons, Relics, set
+  bonuses, and skills.
+- `--refresh`: skip the fresh cache. A 60 second cooldown still
+  applies so the community API is not spammed.
+- `--char NAME`: filter to one character by name substring, case
+  insensitive.
+- `--verbose`: full Relic Set effect descriptions. The default is one
+  short line per set.
 
-Catatan format angka: ribuan pakai koma (`3,114`), desimal pakai titik
-(`129.032`), persen selalu dua desimal. Energy Regeneration Rate total
-ditampilkan termasuk base 100% in-game, jadi bonus 24.44% tampil
-`124.44%`, sedangkan nilai mentah di `--json` tetap bonusnya saja.
+Number format: thousands use commas (`3,114`), decimals use points
+(`129.032`), percents always show two decimals. Total Energy
+Regeneration Rate includes the in-game 100% base, so a 24.44% bonus
+shows as `124.44%`, while the raw `--json` value stays bonus-only.
 
-## Web UI lokal (Tahap 2)
+## Local web UI
 
-Server FastAPI lokal menyajikan halaman web dan API JSON dari mesin yang
-sama dengan CLI. Hanya dengar di `127.0.0.1`, tanpa CORS dan tanpa API
-key di browser.
+A local FastAPI server serves the web page and JSON API from the same
+engine as the CLI. It listens on `127.0.0.1` only, with no CORS and no
+API key in the browser.
 
 ```bash
 source .venv/bin/activate
 uvicorn server:app --host 127.0.0.1 --port 8000
 ```
 
-Lalu buka `http://127.0.0.1:8000`. Nama web UI-nya Trailblazer
-Dossier: welcome hero dengan tilt kartu contoh, UI dua bahasa
-EN/ID penuh, klik brand kembali ke welcome. Endpoint:
+Then open `http://127.0.0.1:8000`. The UI is bilingual EN/ID, with a
+welcome hero, a tilting sample card, and click-the-brand to go back
+to the welcome screen. Endpoints:
 
-- `GET /` halaman web (welcome hero).
-- `GET /uid/{uid}?lang=en|id` halaman web yang langsung memuat UID
-  itu; bentuk `/UID/{uid}` diterima dan dinormalisasi ke huruf
-  kecil. Bahasa di URL menang atas bahasa tersimpan.
-- `GET /api/check/{uid}?lang=en&refresh=false&char=` JSON yang sama
-  persis dengan output `--json` CLI. Parameter `char` opsional buat
-  filter karakter berdasarkan potongan nama.
-- `GET /health` status server.
-- `GET /docs` dokumentasi API interaktif (hanya mode lokal).
+- `GET /` the web page.
+- `GET /uid/{uid}?lang=en|id` the web page loading that UID at once.
+  `/UID/{uid}` is accepted and normalized to lowercase. The URL
+  language wins over the saved language.
+- `GET /api/check/{uid}?lang=en&refresh=false&char=` the same JSON as
+  the CLI `--json` output. `char` filters by name substring.
+- `GET /health` server status.
+- `GET /docs` interactive API docs, local mode only.
 
-Environment variable opsional:
+Optional environment variables:
 
-- `HSR_CHECKER_ENV`: `local` (default) atau `production`. Mode
-  production mewajibkan API key dan mematikan `/docs`; web UI tidak
-  bisa memakai mode ini karena browser tidak boleh memegang API key.
-- `HSR_CHECKER_API_KEY`: kunci opsional buat pemanggil script non-browser
-  lewat header `X-API-Key`.
-- `HSR_CHECKER_RATE_LIMIT_MAX` dan `HSR_CHECKER_RATE_LIMIT_WINDOW`:
-  batas request lokal, default 30 per 60 detik.
-- `HSR_CHECKER_ALLOWED_HOSTS`: daftar Host yang diizinkan, dipisah koma.
+- `HSR_CHECKER_ENV`: `local` (default) or `production`. Production
+  requires an API key and turns `/docs` off. The web UI cannot use
+  this mode because the browser must not hold an API key.
+- `HSR_CHECKER_API_KEY`: optional key for non-browser callers, sent as
+  the `X-API-Key` header.
+- `HSR_CHECKER_RATE_LIMIT_MAX` and `HSR_CHECKER_RATE_LIMIT_WINDOW`:
+  local request limit, default 30 per 60 seconds.
+- `HSR_CHECKER_ALLOWED_HOSTS`: comma-separated allowed Host values.
 
-## Perilaku cache dan error
+## Cache and errors
 
-- Cache lokal disimpan di folder `cache/` di sebelah `checker.py`,
-  terpisah per UID dan bahasa, berlaku 5 menit. Lokasinya bisa diganti
-  lewat environment variable `HSR_CHECKER_CACHE_DIR`.
-- Kalau Mihomo lagi down atau rate limit dan cache lama masih ada,
-  cache lama ditampilkan dengan penanda jelas.
-- Error dibedakan: UID tidak ditemukan, rate limit, maintenance atau
-  jaringan, dan data tidak valid. Pesan error masuk ke stderr, hasil
-  masuk ke stdout. Exit code 2 buat input salah, 1 buat error upstream,
-  0 buat sukses.
+- The local cache lives in `cache/` next to `checker.py`, split per
+  UID and language, valid for 5 minutes. `HSR_CHECKER_CACHE_DIR`
+  moves it.
+- If Mihomo is down or rate limited and an old cache exists, the old
+  cache is shown with a clear marker.
+- Errors are kept apart: UID not found, rate limit, network or
+  upstream failure, invalid data. Errors go to stderr, results to
+  stdout. Exit code 2 for bad input, 1 for upstream errors, 0 for
+  success.
 
-## Tes
+## Tests
 
-Tes jalan offline pakai mock, tanpa request jaringan:
+Tests run offline with mocks, no network requests:
 
 ```bash
 pip install -r requirements-dev.txt
 python3 -m unittest
+node --test worker/test.mjs
 ```
 
-## Batasan
+## Limits
 
-- Hanya karakter showcase. Karakter yang tidak dipajang tidak terbaca.
-- Bukan data real-time. Ada cache lokal dan cache di sisi API komunitas.
-- API komunitas bisa berubah atau mati sewaktu-waktu. Jalur cadangan
-  yang dikenal adalah Enka.Network dengan wrapper komunitas, tapi itu
-  belum dibangun di proyek ini.
+- Showcase characters only. Characters not on display are not
+  readable.
+- Not real-time. There is a local cache and a cache on the community
+  API side.
+- The community API can change or go down at any time. A known
+  fallback is Enka.Network through a community wrapper, but it is not
+  built in this project.
 
-## Atribusi dan disclaimer
+## Credits and disclaimer
 
-- Data profil: Mihomo API (api.mihomo.me), layanan komunitas.
-- URL icon mengarah ke repo StarRailRes oleh Mar-7th, yang berlisensi
-  AGPL-3.0. Proyek ini tidak membundel aset dari repo tersebut.
-- Honkai: Star Rail dan seluruh aset gamenya adalah milik HoYoverse.
-  Proyek ini fan-made, tidak berafiliasi dengan HoYoverse, dan hanya
-  membaca data publik lewat UID. Jangan pakai buat enumerate UID atau
-  spam API komunitas.
+- Profile data: Mihomo API (api.mihomo.me), a community service.
+- Icon URLs point to the StarRailRes repo by Mar-7th, licensed
+  AGPL-3.0. This project does not bundle assets from that repo.
+- Honkai: Star Rail and all game assets belong to HoYoverse. This is
+  a fan-made project, not affiliated with HoYoverse, and it only reads
+  public data through a UID. Do not use it to enumerate UIDs or spam
+  the community API.
