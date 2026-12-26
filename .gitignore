@@ -1,0 +1,15 @@
+# Cache berisi UID dan nickname asli, jangan pernah masuk git.
+cache/
+.env
+.venv/
+__pycache__/
+*.pyc
+# Fixture mentah hasil tangkapan API asli, sanitasi dulu sebelum commit.
+tests/fixtures/raw/
+# Background pribadi dari screenshot game, jangan ikut repo publik
+static/bg-train.jpg
+# Favicon fanart lokal, jangan ikut repo publik
+static/favicon.png
+# State lokal wrangler
+worker/.wrangler/
+.dev.vars

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailblazer Dossier - HSR Showcase Checker</title>
+<meta name="description" content="Tool lokal pribadi untuk mengecek karakter showcase Honkai: Star Rail lewat UID publik.">
+<link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="stylesheet" href="/static/styles.css">
+<link rel="preload" as="image" fetchpriority="high" href="https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/image/character_preview/1401.png">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <button type="button" class="brand" id="brand-home" aria-label="Kembali ke welcome">
+      <p class="brand-kicker">Trailblazer Dossier</p>
+      <h1>HSR Showcase</h1>
+    </button>
+    <form id="check-form" class="check-form" novalidate>
+      <div class="field field-uid">
+        <label for="uid-input">UID</label>
+        <input id="uid-input" name="uid" type="text" inputmode="numeric" autocomplete="off"
+               spellcheck="false" maxlength="9" placeholder="9 digit UID"
+               aria-describedby="uid-error">
+      </div>
+      <div class="field field-lang">
+        <label for="lang-select">Bahasa</label>
+        <select id="lang-select" name="lang" hidden>
+          <option value="en">EN</option>
+          <option value="id">ID</option>
+        </select>
+        <div class="lang-dropdown" id="lang-dropdown">
+          <button type="button" class="lang-button" id="lang-button" aria-haspopup="listbox" aria-expanded="false">
+            <span id="lang-button-label">EN</span><span class="lang-arrow" aria-hidden="true"></span>
+          </button>
+          <ul class="lang-menu" id="lang-menu" role="listbox" aria-label="Language">
+            <li role="option" data-lang="en" tabindex="-1">EN</li>
+            <li role="option" data-lang="id" tabindex="-1">ID</li>
+          </ul>
+        </div>
+      </div>
+      <button id="check-button" class="btn btn-primary" type="submit">Cek</button>
+      <button id="refresh-button" class="btn btn-secondary" type="button" disabled>Refresh</button>
+      <p id="uid-error" class="field-error" role="alert" hidden></p>
+    </form>
+  </header>
+
+  <main id="main" class="main">
+    <section id="status-region" class="status-region" aria-live="polite"></section>
+    <section id="profile-region" aria-label="Profil player"></section>
+    <section id="tabs-region" aria-label="Karakter showcase"></section>
+    <section id="detail-region" aria-label="Detail karakter" aria-busy="false"></section>
+  </main>
+
+</div>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

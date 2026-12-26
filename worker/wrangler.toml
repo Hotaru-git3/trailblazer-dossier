@@ -1,0 +1,15 @@
+name = "trailblazer-dossier"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Frontend yang sama dengan versi lokal. PERINGATAN: folder static/ di
+# laptop berisi bg-train.jpg dan favicon.png (gitignored, aset lokal).
+# Deploy WAJIB dari salinan bersih tanpa dua file itu, lihat README.md.
+[assets]
+directory = "../static"
+binding = "ASSETS"
+run_worker_first = true
+
+routes = [
+  { pattern = "hsr.iamdane.me", custom_domain = true }
+]
