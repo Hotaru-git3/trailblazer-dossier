@@ -794,6 +794,9 @@ async function serveAsset(request, url, env, assetPath) {
   assetUrl.search = "";
   const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method }));
   const headers = new Headers(assetResponse.headers);
+  const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".png": "image/png" };
+  const ext = assetPath.slice(assetPath.lastIndexOf("."));
+  if (types[ext]) headers.set("Content-Type", types[ext]);
   for (const [k, v] of Object.entries(securityHeaders(url.pathname))) headers.set(k, v);
   if (assetPath === "/" || assetPath === "/index.html") headers.set("Cache-Control", "no-cache");
   return new Response(request.method === "HEAD" ? null : assetResponse.body, {

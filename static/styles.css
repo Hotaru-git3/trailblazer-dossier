@@ -407,7 +407,7 @@ button, input, select {
 .tab-label {
   font-size: .72rem;
   color: var(--text-muted);
-  max-width: 64px;
+  max-width: 82px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1398,7 +1398,7 @@ html {
   font-weight: 400;
 }
 .tab {
-  width: 72px;
+  width: 84px;
 }
 /* Light Cone: grup ikon kiri atas, stat kanan tengah */
 .lc-detail {

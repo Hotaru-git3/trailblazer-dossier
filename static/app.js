@@ -343,7 +343,9 @@ function renderTabs(data) {
     tab.addEventListener("keydown", (event) => onTabKeydown(event, index));
     tablist.appendChild(tab);
   });
+  const prevScroll = tabsRegion.querySelector(".tablist")?.scrollLeft || 0;
   tabsRegion.replaceChildren(tablist);
+  tablist.scrollLeft = prevScroll;
 }
 
 function onTabKeydown(event, index) {
@@ -858,7 +860,7 @@ form.addEventListener("submit", (event) => {
 });
 
 refreshButton.addEventListener("click", () => {
-  const uid = uidInput.value.trim();
+  const uid = state.activeUid || uidInput.value.trim();
   if (!validUid(uid)) return;
   fetchProfile(uid, langSelect.value, true);
 });
@@ -869,7 +871,7 @@ langSelect.addEventListener("change", () => {
   const currentUid = location.pathname.match(/^\/uid\/(\d{9})\/?$/i)?.[1];
   history.replaceState(null, "", currentUid ? `/uid/${currentUid}?lang=${langSelect.value}` : `/?lang=${langSelect.value}`);
   if (!state.data) showOnboarding();
-  const uid = uidInput.value.trim();
+  const uid = state.activeUid || currentUid || uidInput.value.trim();
   if (state.data && validUid(uid)) fetchProfile(uid, langSelect.value, false);
 });
 
