@@ -1689,3 +1689,40 @@ body.welcome .topbar { border-bottom: none; padding-bottom: 0; }
   .light-cone, .core-card, .relic, details.set-detail, details.skills, .welcome-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 .check-form { gap: 12px; }
+.share-row { display: flex; gap: 10px; margin: 14px 0 4px; flex-wrap: wrap; }
+.share-btn { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 16px; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.share-btn:hover { border-color: #D9A441; color: #D9A441; }
+.share-primary { background: #D9A441; color: #0B0F16; border-color: #D9A441; }
+.share-primary:hover { background: #E7B95C; color: #0B0F16; }
+.traces-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.traces-head .share-row { margin: 0; }
+.share-overlay { position: fixed; inset: 0; background: rgba(5,8,13,.82); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 60; }
+.share-modal { background: #141A26; border: 1px solid var(--border-strong); border-radius: 16px; padding: 18px; max-width: 760px; width: 100%; }
+.share-hint { margin: 0 0 12px; color: var(--text-secondary); font-size: .92rem; }
+.share-preview-img { width: 100%; display: block; border-radius: 10px; }
+.share-modal .share-row { margin-top: 14px; justify-content: space-between; }
+.share-modal { max-height: calc(100vh - 36px); overflow-y: auto; }
+.share-preview-img { max-height: calc(100vh - 190px); width: auto; max-width: 100%; margin: 0 auto; }
+@media (max-width: 639px) {
+  .traces-head { flex-direction: column; align-items: stretch; }
+  .traces-head .share-row { display: flex; }
+  .traces-head .share-btn { flex: 1; min-height: 44px; }
+  .share-overlay { padding: 10px; }
+  .share-modal { padding: 12px; max-height: calc(100dvh - 20px); }
+  .share-preview-img { max-height: calc(100dvh - 170px); }
+  .share-modal .share-btn { min-height: 44px; }
+}
+@media (max-width: 639px) {
+  .traces-head .share-btn { flex: 0 1 auto; min-height: 40px; padding: 8px 18px; font-size: .88rem; }
+  .traces-head .share-row { justify-content: flex-start; }
+  .share-modal { max-width: 92vw; }
+  .share-preview-img { max-height: calc(100dvh - 240px); }
+}
+@media (max-width: 639px) {
+  .traces { display: flex; flex-direction: column; }
+  .traces-head { display: contents; }
+  .traces-head .section-title { order: 1; }
+  .trace-tree { order: 2; }
+  .trace-info { order: 3; }
+  .traces-head .share-row { order: 4; margin-top: 12px; }
+}

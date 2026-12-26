@@ -41,7 +41,7 @@ const TEXT = {
     note: "Pastikan Show Character Details menyala di profil in-game supaya detailnya terbaca.",
     about: "Tentang situs ini",
     loading: "Memuat data", pickChar: "Pilih karakter", inactive: " (belum aktif)",
-    traceHint: "Ketuk ikon buat lihat nama skill atau trace.",
+    downloadCard: "Kartu share", download: "Download", close: "Tutup", shareHint: "Klik kanan atau pakai tombol Download buat simpan.", copyLink: "Salin link", copied: "Link tersalin", traceHint: "Ketuk ikon buat lihat nama skill atau trace.",
     noRelic: "Tidak ada Relic terpasang.", emptyTitle: "Showcase kosong",
     emptyBody: "Profil terbaca, tapi tidak ada karakter yang dipajang. Pasang karakter di Support atau Starfaring Companions in-game, lalu logout sebentar supaya sinkron.",
     passive: "Bonus pasif", noLc: "Light Cone tidak dipasang",
@@ -62,7 +62,7 @@ const TEXT = {
     note: "Make sure Show Character Details is on in your in-game profile so the details can be read.",
     about: "About this site",
     loading: "Loading data", pickChar: "Pick a character", inactive: " (not active yet)",
-    traceHint: "Tap an icon to see the skill or trace name.",
+    downloadCard: "Share card", download: "Download", close: "Close", shareHint: "Right-click or use the Download button to save it.", copyLink: "Copy link", copied: "Link copied", traceHint: "Tap an icon to see the skill or trace name.",
     noRelic: "No Relics equipped.", emptyTitle: "Empty showcase",
     emptyBody: "The profile loaded, but no characters are on display. Set characters in Support or Starfaring Companions in-game, then log out briefly so it syncs.",
     passive: "Passive bonus", noLc: "No Light Cone equipped",
@@ -452,7 +452,7 @@ function traceNode(iconUrl, level, label, size, major, desc) {
   return node;
 }
 
-function renderSkills(character) {
+function renderSkills(data, character) {
   const trees = character.skill_trees || [];
   const skills = character.skills || [];
   if (!trees.length && !skills.length) return null;
@@ -524,8 +524,20 @@ function renderSkills(character) {
 
   traceInfoEl = el("p", { className: "trace-info", "aria-live": "polite" },
     tr().traceHint);
+  const shareBtn = el("button", { className: "share-btn share-primary", type: "button" }, tr().downloadCard);
+  shareBtn.addEventListener("click", () => openSharePreview(data, character));
+  const copyBtn = el("button", { className: "share-btn", type: "button" }, tr().copyLink);
+  copyBtn.addEventListener("click", async () => {
+    const url = `${location.origin}/uid/${state.activeUid}?lang=${langSelect.value}`;
+    try { await navigator.clipboard.writeText(url); copyBtn.textContent = tr().copied; }
+    catch { copyBtn.textContent = url; }
+    setTimeout(() => { copyBtn.textContent = tr().copyLink; }, 2000);
+  });
   return el("div", { className: "traces" },
-    el("h3", { className: "section-title" }, "Skills & Traces"),
+    el("div", { className: "traces-head" },
+      el("h3", { className: "section-title" }, "Skills & Traces"),
+      el("div", { className: "share-row" }, shareBtn, copyBtn)
+    ),
     el("div", { className: "trace-tree" },
       rows.map((row) =>
         el("div", { className: "trace-branch" },
@@ -688,7 +700,7 @@ tr().emptyBody)
     renderStats(character),
     renderSets(character),
     renderRelicGroups(character),
-    renderSkills(character)
+    renderSkills(data, character)
   );
 
   detailRegion.replaceChildren(
@@ -959,3 +971,183 @@ langMenu.addEventListener("keydown", (event) => {
   if (event.key === "Escape") { setLangMenu(false); langButton.focus(); }
 });
 syncLangButton();
+
+// Kartu share: PNG digenerate di browser, tanpa server.
+function loadImage(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function buildShareCanvas(data, character) {
+  const W = 1200, H = 984;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#10141D"; ctx.fillRect(0, 0, W, H);
+  const preview = await loadImage(character.preview_url);
+  if (preview) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 384, H); ctx.clip();
+    ctx.drawImage(preview, -60, 0, 504, 686);
+    const fade = ctx.createLinearGradient(300, 0, 384, 0);
+    fade.addColorStop(0, "rgba(16,20,29,0)"); fade.addColorStop(1, "rgba(16,20,29,1)");
+    ctx.fillStyle = fade; ctx.fillRect(300, 0, 84, H);
+    ctx.restore();
+  }
+  const x = 420, right = W - 36;
+  ctx.fillStyle = "#F2EDE3"; ctx.font = "800 44px Arial";
+  ctx.fillText(character.name || "?", x, 62);
+  ctx.fillStyle = "#D9A441"; ctx.font = "24px Arial";
+  ctx.fillText("★".repeat(Math.max(0, Math.min(5, character.rarity || 0))), x, 102);
+  ctx.fillStyle = "#F2EDE3"; ctx.font = "700 24px Arial";
+  ctx.fillText(`Lv. ${character.level ?? "?"}/80  E${character.rank ?? 0}`, x + 150, 102);
+  let ix = x + 330;
+  for (const url of (character.rank_icon_urls || []).slice(0, 6)) {
+    const icon = await loadImage(url);
+    if (icon) ctx.drawImage(icon, ix, 78, 30, 30);
+    ix += 38;
+  }
+  const pathIcon = await loadImage(character.path_icon_url);
+  const elIcon = await loadImage(character.element_icon_url);
+  if (pathIcon) ctx.drawImage(pathIcon, ix + 8, 78, 30, 30);
+  if (elIcon) ctx.drawImage(elIcon, ix + 46, 78, 30, 30);
+  const box = (bx, by, bw, bh) => {
+    ctx.strokeStyle = "#2A3240"; ctx.fillStyle = "rgba(23,30,44,0.72)";
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+  };
+  let y = 128;
+  const lc = character.light_cone;
+  if (lc) {
+    box(x, y, right - x, 108);
+    const lcIcon = await loadImage(lc.icon_url);
+    if (lcIcon) ctx.drawImage(lcIcon, x + 16, y + 18, 72, 72);
+    ctx.fillStyle = "#D9A441"; ctx.font = "700 18px Arial";
+    ctx.fillText("L I G H T   C O N E", x + 104, y + 36);
+    ctx.fillStyle = "#F2EDE3"; ctx.font = "800 27px Arial";
+    ctx.fillText(lc.name || "?", x + 104, y + 68);
+    ctx.fillStyle = "#C9CFDA"; ctx.font = "20px Arial";
+    ctx.fillText(`Lv ${lc.level ?? "?"} · S${lc.rank ?? "?"} · ${lc.rarity ?? "?"}★`, x + 104, y + 94);
+    y += 130;
+  }
+  const coreFields = ["hp", "atk", "def", "spd"];
+  const core = coreFields.map((f) => (character.stats || []).find((s) => s.field === f && !s.percent)).filter(Boolean);
+  const cardW = (right - x - 36) / 4;
+  for (let i = 0; i < core.length; i++) {
+    const stat = core[i], bx = x + i * (cardW + 12);
+    box(bx, y, cardW, 104);
+    const icon = await loadImage(stat.icon_url);
+    if (icon) {
+      ctx.save(); ctx.globalAlpha = 0.16;
+      ctx.beginPath(); ctx.roundRect(bx, y, cardW, 104, 12); ctx.clip();
+      ctx.drawImage(icon, bx + cardW - 68, y + 16, 76, 76);
+      ctx.restore();
+      ctx.drawImage(icon, bx + 14, y + 14, 22, 22);
+    }
+    ctx.fillStyle = "#C9CFDA"; ctx.font = "20px Arial";
+    ctx.fillText(stat.name, bx + 44, y + 32);
+    ctx.fillStyle = "#F2EDE3"; ctx.font = "800 31px Arial";
+    ctx.fillText(stat.display, bx + 14, y + 68);
+    ctx.fillStyle = "#8B94A7"; ctx.font = "17px Arial";
+    if (stat.base_display) ctx.fillText(`${stat.base_display} + ${stat.bonus_display}`, bx + 14, y + 92);
+  }
+  y += 138;
+  const rest = (character.stats || []).filter((s) => !core.includes(s)).slice(0, 8);
+  const colW = (right - x - 28) / 2;
+  for (let i = 0; i < rest.length; i++) {
+    const stat = rest[i];
+    const bx = x + (i % 2) * (colW + 28), by = y + Math.floor(i / 2) * 74;
+    const icon = await loadImage(stat.icon_url);
+    if (icon) ctx.drawImage(icon, bx, by - 20, 22, 22);
+    ctx.fillStyle = "#C9CFDA"; ctx.font = "20px Arial";
+    const label = stat.name || "";
+    if (label === "Energy Regeneration Rate") {
+      ctx.fillText("Energy Regeneration", bx + 30, by - 10);
+      ctx.fillText("Rate", bx + 30, by + 16);
+    } else {
+      ctx.fillText(label, bx + 30, by);
+    }
+    ctx.fillStyle = "#F2EDE3"; ctx.font = "800 23px Arial";
+    const w = ctx.measureText(stat.display).width;
+    ctx.fillText(stat.display, bx + colW - w, by);
+    if (stat.base_display) {
+      ctx.fillStyle = "#8B94A7"; ctx.font = "16px Arial";
+      const parts = `${stat.base_display} + ${stat.bonus_display}`;
+      ctx.fillText(parts, bx + colW - ctx.measureText(parts).width, by + 24);
+    }
+  }
+  y += Math.ceil(rest.length / 2) * 74 + 26;
+  const grouped = new Map();
+  for (const set of character.relic_sets || []) {
+    if (!grouped.has(set.name)) grouped.set(set.name, { ...set, nums: [] });
+    grouped.get(set.name).nums.push(set.num);
+  }
+  const planarNames = new Set((character.relics || []).filter((r) => r.slot >= 5).map((r) => r.set_name));
+  const drawSets = async (title, sets) => {
+    if (!sets.length) return;
+    ctx.fillStyle = "#D9A441"; ctx.font = "700 19px Arial";
+    ctx.fillText(title, x, y);
+    y += 14;
+    for (const set of sets) {
+      box(x, y, right - x, 52);
+      const icon = await loadImage(set.icon_url);
+      if (icon) {
+        ctx.save(); ctx.globalAlpha = 0.18;
+        ctx.beginPath(); ctx.roundRect(x, y, right - x, 52, 12); ctx.clip();
+        ctx.drawImage(icon, right - 64, y - 8, 68, 68);
+        ctx.restore();
+        ctx.drawImage(icon, x + 14, y + 10, 32, 32);
+      }
+      ctx.fillStyle = "#F2EDE3"; ctx.font = "700 22px Arial";
+      ctx.fillText(`${set.name} (${set.nums.map((n) => `${n}pc`).join(", ")})`, x + 60, y + 34);
+      y += 68;
+    }
+    y += 18;
+  };
+  const allSets = [...grouped.values()];
+  await drawSets("R E L I C   S E T S", allSets.filter((s) => !planarNames.has(s.name)));
+  await drawSets("P L A N A R   O R N A M E N T S", allSets.filter((s) => planarNames.has(s.name)));
+  ctx.fillStyle = "#C9CFDA"; ctx.font = "21px Arial";
+  ctx.fillText(`${data.player?.nickname || ""} · TL ${data.player?.level ?? "?"}`, 28, H - 26);
+  ctx.fillStyle = "#D9A441"; ctx.font = "800 22px Arial";
+  const site = "hsr.iamdane.me";
+  ctx.fillText(site, right - ctx.measureText(site).width, H - 26);
+  return canvas;
+}
+
+async function openSharePreview(data, character) {
+  const canvas = await buildShareCanvas(data, character);
+  canvas.className = "share-preview-img";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", character.name || "");
+  const img = canvas;
+  const dl = el("button", { className: "share-btn share-primary", type: "button" }, tr().download);
+  dl.addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.download = `trailblazer-${(character.name || "character").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+    canvas.toBlob((blob) => {
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, "image/png");
+  });
+  const close = el("button", { className: "share-btn", type: "button" }, tr().close);
+  const overlay = el("div", { className: "share-overlay", role: "dialog", "aria-modal": "true" },
+    el("div", { className: "share-modal" },
+      el("p", { className: "share-hint" }, tr().shareHint),
+      img,
+      el("div", { className: "share-row" }, dl, close)
+    )
+  );
+  const dismiss = () => { overlay.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") dismiss(); };
+  close.addEventListener("click", dismiss);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) dismiss(); });
+  document.addEventListener("keydown", onKey);
+  document.body.append(overlay);
+  close.focus();
+}
