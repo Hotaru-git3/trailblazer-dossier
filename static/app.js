@@ -392,12 +392,14 @@ function affixRow(affix, isMain) {
   );
 }
 
-function renderRelic(relic) {
+function renderRelic(relic, character) {
   return el("article", { className: "relic" },
     el("div", { className: "relic-head" },
       buildAssetImage(relic.icon_url, 44, relic.name || relic.slot_name, relic.slot_name),
       el("span", { className: "relic-slot" }, relic.slot_name || `Slot ${relic.slot}`),
-      el("span", { className: "relic-level" }, `+${relic.level ?? 0}`)
+      el("span", { className: "relic-level" }, `+${relic.level ?? 0}`),
+      (() => { const sc = character ? relicScore(character, relic) : null;
+        return sc === null ? null : el("span", { className: "relic-score" }, sc.toFixed(1)); })()
     ),
     el("p", { className: "relic-name" }, relic.name || ""),
     affixRow(relic.main_affix, true),
@@ -606,7 +608,7 @@ function renderRelicGroups(character) {
   const block = (title, list) => list.length
     ? el("div", { className: "relic-group" },
         el("h3", { className: "section-title" }, `${title} (${list.length})`),
-        el("div", { className: "relic-grid" }, list.map(renderRelic))
+        el("div", { className: "relic-grid" }, list.map((r) => renderRelic(r, character)))
       )
     : null;
   if (!relics.length) {
@@ -619,6 +621,122 @@ function renderRelicGroups(character) {
     block("Cavern Relics", cavern),
     block("Planar Ornaments", planar),
     block("Relics Lainnya", other)
+  );
+}
+
+
+// Skor Relic SRS-M, bobot dari Mar-7th/StarRailScore (diambil dari GitHub raw).
+let scoreTable = null;
+fetch("https://raw.githubusercontent.com/Mar-7th/StarRailScore/master/score.json")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((table) => { scoreTable = table; if (state.data) renderDetail(state.data); })
+  .catch(() => { scoreTable = null; });
+const SRS_FIELD = {
+  "hp|false": "HPDelta", "atk|false": "AttackDelta", "def|false": "DefenceDelta",
+  "hp|true": "HPAddedRatio", "atk|true": "AttackAddedRatio", "def|true": "DefenceAddedRatio",
+  "spd|false": "SpeedDelta", "crit_rate|true": "CriticalChanceBase",
+  "crit_dmg|true": "CriticalDamageBase", "break_dmg|true": "BreakDamageAddedRatioBase",
+  "effect_hit|true": "StatusProbabilityBase", "effect_res|true": "StatusResistanceBase",
+  "heal_rate|true": "HealRatioBase", "sp_rate|true": "SPRatioBase",
+  "physical_dmg|true": "PhysicalAddedRatio", "fire_dmg|true": "FireAddedRatio",
+  "ice_dmg|true": "IceAddedRatio", "lightning_dmg|true": "ThunderAddedRatio",
+  "wind_dmg|true": "WindAddedRatio", "quantum_dmg|true": "QuantumAddedRatio",
+  "imaginary_dmg|true": "ImaginaryAddedRatio",
+};
+function relicScore(character, relic) {
+  const table = scoreTable?.[String(character.id)];
+  if (!table || !relic) return null;
+  const mainField = SRS_FIELD[`${relic.main_affix.field}|${relic.main_affix.percent}`];
+  const mainWeight = table.main?.[String(relic.slot)]?.[mainField] ?? 0;
+  const mainScore = ((relic.level ?? 0) + 1) / 16 * mainWeight;
+  let subRaw = 0;
+  for (const affix of relic.sub_affix || []) {
+    const field = SRS_FIELD[`${affix.field}|${affix.percent}`];
+    const weight = table.weight?.[field] ?? 0;
+    subRaw += ((affix.count ?? 0) + (affix.step ?? 0) * 0.1) * weight;
+  }
+  const subScore = table.max ? subRaw / table.max : 0;
+  return Math.sqrt(Math.max(0, mainScore * 0.5 + subScore * 0.5)) * 100;
+}
+function characterScore(character) {
+  const relics = character.relics || [];
+  if (!scoreTable?.[String(character.id)] || !relics.length) return null;
+  const scores = relics.map((r) => relicScore(character, r)).filter((v) => v !== null);
+  if (!scores.length) return null;
+  return scores.reduce((a, b) => a + b, 0) / scores.length;
+}
+function critValue(character) {
+  let cv = 0;
+  for (const relic of character.relics || []) {
+    for (const affix of relic.sub_affix || []) {
+      if (affix.field === "crit_rate") cv += affix.value * 100 * 2;
+      if (affix.field === "crit_dmg") cv += affix.value * 100;
+    }
+  }
+  return cv;
+}
+
+
+function renderRollLedger(character) {
+  const groups = [
+    ["CRIT", ["crit_rate", "crit_dmg"]],
+    ["ATK", ["atk"]],
+    ["SPD", ["spd"]],
+    ["Break/EHR", ["break_dmg", "effect_hit"]],
+    ["HP/DEF/RES", ["hp", "def", "effect_res"]],
+  ].map(([label, fields]) => {
+    let rolls = 0;
+    for (const relic of character.relics || []) {
+      for (const affix of relic.sub_affix || []) {
+        if (fields.includes(affix.field)) rolls += affix.count ?? 0;
+      }
+    }
+    return { label, rolls };
+  }).sort((a, b) => b.rolls - a.rolls);
+  if (!groups.some((g) => g.rolls > 0)) return null;
+  const spd = (character.stats || []).find((st) => st.field === "spd");
+  const spdValue = spd ? spd.value : null;
+  const marks = [90, 120, 134, 143, 160, 200];
+  const nextMark = spdValue === null ? null : marks.find((m) => spdValue < m);
+  return el("div", { className: "roll-ledger" },
+    el("h3", { className: "section-title" }, "Stat Distribution"),
+    groups.map((g) => el("div", { className: "ledger-row" },
+      el("span", { className: "ledger-label" }, g.label),
+      el("span", { className: "ledger-dots", "aria-hidden": "true" },
+        Array.from({ length: Math.floor(g.rolls / 2) }, () => el("i", { className: "dot-full" })),
+        g.rolls % 2 ? el("i", { className: "dot-half" }) : null),
+      el("span", { className: "ledger-rolls" }, `${g.rolls} rolls`)
+    )),
+    spdValue === null ? null : (() => {
+      // Skala per segmen biar 134 dan 143 tidak mepet.
+      const pct = (v) => {
+        if (v <= marks[0]) return 0;
+        for (let i = 1; i < marks.length; i++) {
+          if (v <= marks[i]) {
+            const seg = (v - marks[i - 1]) / (marks[i] - marks[i - 1]);
+            return (i - 1 + seg) / (marks.length - 1) * 100;
+          }
+        }
+        return 100;
+      };
+      const track = el("div", { className: "spd-track" });
+      const fill = el("div", { className: "spd-fill" });
+      fill.style.width = `${pct(spdValue)}%`;
+      track.append(fill);
+      for (const mark of marks) {
+        const dot = el("span", { className: `spd-dot${spdValue >= mark ? " spd-hit" : ""}` },
+          spdValue >= mark ? "✓" : "");
+        dot.style.left = `${pct(mark)}%`;
+        const label = el("span", { className: "spd-mark" }, String(mark));
+        label.style.left = `${pct(mark)}%`;
+        track.append(dot, label);
+      }
+      return el("div", { className: "spd-block" },
+        el("p", { className: "ledger-spd" },
+          `Speed Breakpoints · SPD ${spdValue.toFixed(1)}` + (nextMark
+            ? ` · next ${nextMark} (${(nextMark - spdValue).toFixed(1)} to go)` : "")),
+        track);
+    })()
   );
 }
 
@@ -667,6 +785,21 @@ tr().emptyBody)
         buildAssetImage(character.element_icon_url, 20, "", character.element)
       )
     ),
+    (() => {
+      const score = characterScore(character);
+      if (score === null) return null;
+      return el("div", { className: "score-row" },
+        el("div", { className: "score-main" },
+          el("span", { className: "score-label" }, "Relic Score"),
+          el("span", { className: "score-value" }, score.toFixed(1)),
+          el("span", { className: "score-sub" }, `CV ${critValue(character).toFixed(1)}`)
+        ),
+        (() => { const bar = el("div", { className: "score-bar" });
+          const fill = el("div", { className: "score-fill" });
+          fill.style.width = `${Math.min(100, score).toFixed(1)}%`;
+          bar.append(fill); return bar; })()
+      );
+    })(),
     lc
       ? el("details", { className: "light-cone lc-detail" },
           el("summary", { className: "lc-summary" },
@@ -700,6 +833,7 @@ tr().emptyBody)
     renderStats(character),
     renderSets(character),
     renderRelicGroups(character),
+    renderRollLedger(character),
     renderSkills(data, character)
   );
 
@@ -1006,6 +1140,12 @@ async function buildShareCanvas(data, character) {
   ctx.fillText("★".repeat(Math.max(0, Math.min(5, character.rarity || 0))), x, 102);
   ctx.fillStyle = "#F2EDE3"; ctx.font = "700 24px Arial";
   ctx.fillText(`Lv. ${character.level ?? "?"}/80  E${character.rank ?? 0}`, x + 150, 102);
+  const shareScore = characterScore(character);
+  if (shareScore !== null) {
+    ctx.fillStyle = "#D9A441"; ctx.font = "800 24px Arial";
+    const label = `Relic Score ${shareScore.toFixed(1)}`;
+    ctx.fillText(label, right - ctx.measureText(label).width, 62);
+  }
   let ix = x + 330;
   for (const url of (character.rank_icon_urls || []).slice(0, 6)) {
     const icon = await loadImage(url);

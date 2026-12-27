@@ -1726,3 +1726,27 @@ body.welcome .topbar { border-bottom: none; padding-bottom: 0; }
   .trace-info { order: 3; }
   .traces-head .share-row { order: 4; margin-top: 12px; }
 }
+.score-row { margin: 14px 0 4px; }
+.score-main { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.score-label { font-size: .72rem; letter-spacing: .25em; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; }
+.score-value { font-size: 2rem; font-weight: 800; color: #D9A441; line-height: 1; }
+.score-sub { color: var(--text-secondary); font-size: .85rem; }
+.score-bar { height: 8px; background: #232B3A; border-radius: 99px; margin-top: 10px; overflow: hidden; }
+.score-fill { height: 100%; background: #D9A441; border-radius: 99px; }
+.relic-score { margin-left: auto; font-weight: 800; color: #D9A441; }
+.roll-ledger { margin-top: 18px; }
+.ledger-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 60px; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--border, #2A3240); }
+.ledger-dots { display: flex; gap: 2px; align-items: center; }
+.ledger-dots i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.dot-full { background: #D9A441; }
+.dot-half { border: 1.5px solid #D9A441; box-sizing: border-box; }
+.ledger-rolls { text-align: right; color: var(--text-secondary); }
+.ledger-spd { color: var(--text-secondary); margin-top: 10px; }
+.spd-block { margin-top: 14px; }
+.spd-track { position: relative; height: 44px; margin: 6px 12px 0; }
+.spd-track::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 6px; border-radius: 99px; background: #232B3A; }
+.spd-fill { position: absolute; left: 0; top: 10px; height: 6px; border-radius: 99px; background: #D9A441; }
+.spd-dot { position: absolute; top: 3px; transform: translateX(-50%); width: 20px; height: 20px; border-radius: 50%; background: #10141D; border: 2px solid #3A4356; color: #8B94A7; font-size: .6rem; display: flex; align-items: center; justify-content: center; }
+.spd-hit { background: #D9A441; border-color: #D9A441; color: #10141D; font-weight: 800; }
+.spd-mark { position: absolute; top: 28px; transform: translateX(-50%); color: var(--text-secondary); font-size: .8rem; }
+.spd-star { position: absolute; top: 24px; transform: translateX(-50%); color: #D9A441; font-size: .8rem; }

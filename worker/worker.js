@@ -32,7 +32,7 @@ const CIRCUIT_MAX_OPEN_MS = 120_000;
 
 const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; " +
-  "img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; " +
+  "img-src 'self' https://raw.githubusercontent.com; connect-src 'self' https://raw.githubusercontent.com; " +
   "font-src 'none'; base-uri 'none'; form-action 'self'; " +
   "frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests";
 

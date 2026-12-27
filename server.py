@@ -94,7 +94,7 @@ CSP_STRICT = (
     "script-src 'self'; "
     "style-src 'self'; "
     "img-src 'self' https://raw.githubusercontent.com; "
-    "connect-src 'self'; "
+    "connect-src 'self' https://raw.githubusercontent.com; "
     "base-uri 'none'; "
     "form-action 'self'; "
     "frame-ancestors 'none'; "
